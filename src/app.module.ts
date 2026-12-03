@@ -4,6 +4,7 @@ import { PrismaModule } from './infrastructure/prisma/prisma.module';
 import { AuthModule } from './modules/auth.module';
 import { BranchesModule } from './modules/branches.module';
 import { JobsModule } from './modules/jobs.module';
+import { MembershipsModule } from './modules/memberships.module';
 import { ServicesModule } from './modules/services.module';
 import { HealthController } from './presentation/health/health.controller';
 
@@ -15,6 +16,7 @@ import { HealthController } from './presentation/health/health.controller';
     BranchesModule,
     ServicesModule,
     JobsModule,
+    MembershipsModule,
   ],
   controllers: [HealthController],
 })

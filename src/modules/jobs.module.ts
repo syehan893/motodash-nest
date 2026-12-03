@@ -15,9 +15,10 @@ import { SocketJobEventsPublisher } from '../infrastructure/realtime/socket-job-
 import { JobsController } from '../presentation/jobs/jobs.controller';
 import { AuthModule } from './auth.module';
 import { BranchesModule } from './branches.module';
+import { MembershipPersistenceModule } from './membership-persistence.module';
 
 @Module({
-  imports: [AuthModule, BranchesModule],
+  imports: [AuthModule, BranchesModule, MembershipPersistenceModule],
   controllers: [JobsController],
   providers: [
     CreateWalkInJobUseCase,
@@ -32,6 +33,7 @@ import { BranchesModule } from './branches.module';
     { provide: JOB_REPOSITORY, useClass: PrismaJobRepository },
     { provide: JOB_EVENTS, useClass: SocketJobEventsPublisher },
   ],
-  exports: [JOB_REPOSITORY, QueueRealtimeGateway],
+  exports: [JOB_REPOSITORY, JOB_EVENTS, QueueRealtimeGateway],
 })
 export class JobsModule {}
+

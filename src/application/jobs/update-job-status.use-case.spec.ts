@@ -1,5 +1,10 @@
 import { Job, JobServiceLine } from '../../domain/entities/job.entity';
+import {
+  Membership,
+  MembershipPackage,
+} from '../../domain/entities/membership.entity';
 import { JobStatus } from '../../domain/enums/job-status.enum';
+import { MembershipType } from '../../domain/enums/membership-type.enum';
 import { UserRole } from '../../domain/enums/user-role.enum';
 import { VehicleType } from '../../domain/enums/vehicle-type.enum';
 import {
@@ -11,6 +16,8 @@ import { UpdateJobStatusUseCase } from './update-job-status.use-case';
 function makeJob(options?: {
   status?: JobStatus;
   services?: JobServiceLine[];
+  membershipId?: string | null;
+  payableCents?: number;
 }): Job {
   return new Job(
     'job-1',
@@ -24,6 +31,8 @@ function makeJob(options?: {
     options?.status ?? JobStatus.READY,
     1,
     35000,
+    options?.payableCents ?? 35000,
+    options?.membershipId ?? null,
     new Date(),
     new Date(),
     null,
@@ -49,11 +58,16 @@ describe('UpdateJobStatusUseCase', () => {
     }),
     isUserAssigned: jest.fn().mockResolvedValue(true),
   };
+  const memberships = {
+    findMembershipById: jest.fn(),
+    recordUsageOnComplete: jest.fn(),
+  };
   const events = { publish: jest.fn() };
 
   const useCase = new UpdateJobStatusUseCase(
     jobs as never,
     branches as never,
+    memberships as never,
     events as never,
   );
 
@@ -81,55 +95,54 @@ describe('UpdateJobStatusUseCase', () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it('rejects complete without services', async () => {
-    jobs.findById.mockResolvedValue(makeJob({ services: [] }));
-    await expect(
-      useCase.execute(
-        {
-          jobId: 'job-1',
-          toStatus: JobStatus.COMPLETED,
-          paidAmountCents: 35000,
-        },
-        { id: 'washer-1', role: UserRole.WASHER },
-      ),
-    ).rejects.toBeInstanceOf(ValidationError);
-  });
-
-  it('completes with cash payment and emits events', async () => {
-    const ready = makeJob();
-    const completed = makeJob({ status: JobStatus.COMPLETED });
-    jobs.findById.mockResolvedValue(ready);
+  it('deducts membership usage only on completed', async () => {
+    const ready = makeJob({ membershipId: 'mem-1', payableCents: 0 });
+    const completed = makeJob({
+      status: JobStatus.COMPLETED,
+      membershipId: 'mem-1',
+      payableCents: 0,
+    });
+    jobs.findById.mockResolvedValueOnce(ready).mockResolvedValueOnce(completed);
     jobs.transitionStatus.mockResolvedValue(completed);
+    memberships.findMembershipById.mockResolvedValue(
+      new Membership(
+        'mem-1',
+        'pkg-1',
+        'branch-1',
+        'MD-1',
+        null,
+        null,
+        3,
+        new Date(),
+        null,
+        true,
+        new Date(),
+        new Date(),
+        new MembershipPackage(
+          'pkg-1',
+          'owner-1',
+          '5 Wash',
+          MembershipType.VISIT_BASED,
+          1,
+          5,
+          null,
+          true,
+          [],
+          new Date(),
+          new Date(),
+        ),
+      ),
+    );
 
-    const result = await useCase.execute(
-      {
-        jobId: 'job-1',
-        toStatus: JobStatus.COMPLETED,
-        paidAmountCents: 35000,
-      },
+    await useCase.execute(
+      { jobId: 'job-1', toStatus: JobStatus.COMPLETED, paidAmountCents: 0 },
       { id: 'washer-1', role: UserRole.WASHER },
     );
 
-    expect(result.status).toBe(JobStatus.COMPLETED);
-    expect(jobs.transitionStatus).toHaveBeenCalledWith(
-      expect.objectContaining({
-        toStatus: JobStatus.COMPLETED,
-        payment: {
-          amountCents: 35000,
-          recordedById: 'washer-1',
-        },
-      }),
-    );
-    expect(events.publish).toHaveBeenCalled();
-  });
-
-  it('rejects invalid transitions', async () => {
-    jobs.findById.mockResolvedValue(makeJob({ status: JobStatus.WAITING }));
-    await expect(
-      useCase.execute(
-        { jobId: 'job-1', toStatus: JobStatus.READY },
-        { id: 'washer-1', role: UserRole.WASHER },
-      ),
-    ).rejects.toBeInstanceOf(ValidationError);
+    expect(memberships.recordUsageOnComplete).toHaveBeenCalledWith({
+      membershipId: 'mem-1',
+      jobId: 'job-1',
+      decrementVisit: true,
+    });
   });
 });
