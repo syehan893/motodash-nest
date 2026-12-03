@@ -1,0 +1,4 @@
+export enum MembershipType {
+  VISIT_BASED = 'VISIT_BASED',
+  DURATION_UNLIMITED = 'DURATION_UNLIMITED',
+}

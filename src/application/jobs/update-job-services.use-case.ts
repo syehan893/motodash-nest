@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Job } from '../../domain/entities/job.entity';
+import { Job, JobServiceLine } from '../../domain/entities/job.entity';
 import { TERMINAL_JOB_STATUSES } from '../../domain/enums/job-status.enum';
 import { UserRole } from '../../domain/enums/user-role.enum';
 import {
   NotFoundError,
   ValidationError,
 } from '../../domain/errors/domain.error';
+import { computePayableCents } from '../../domain/membership/payable';
 import {
   BRANCH_REPOSITORY,
   BranchRepository,
@@ -14,6 +15,10 @@ import {
   JOB_REPOSITORY,
   JobRepository,
 } from '../../domain/repositories/job.repository';
+import {
+  MEMBERSHIP_REPOSITORY,
+  MembershipRepository,
+} from '../../domain/repositories/membership.repository';
 import { assertBranchAccess } from '../common/assert-branch-access';
 import { JOB_EVENTS, JobEventsPublisher } from './job-events.port';
 
@@ -22,6 +27,8 @@ export class UpdateJobServicesUseCase {
   constructor(
     @Inject(JOB_REPOSITORY) private readonly jobs: JobRepository,
     @Inject(BRANCH_REPOSITORY) private readonly branches: BranchRepository,
+    @Inject(MEMBERSHIP_REPOSITORY)
+    private readonly memberships: MembershipRepository,
     @Inject(JOB_EVENTS) private readonly events: JobEventsPublisher,
   ) {}
 
@@ -59,6 +66,19 @@ export class UpdateJobServicesUseCase {
     }));
     const totalCents = lines.reduce((sum, line) => sum + line.priceCentsSnap, 0);
 
+    let payableCents = totalCents;
+    if (job.membershipId) {
+      const membership = await this.memberships.findMembershipById(
+        job.membershipId,
+      );
+      const names = membership?.packageInfo?.applicableServiceNames ?? [];
+      const provisional = catalog.map(
+        (item) =>
+          new JobServiceLine('tmp', item.id, item.name, item.priceCents),
+      );
+      payableCents = computePayableCents(provisional, names).payableCents;
+    }
+
     const updated = await this.jobs.updateServices(
       jobId,
       {
@@ -67,6 +87,7 @@ export class UpdateJobServicesUseCase {
       },
       lines,
       totalCents,
+      payableCents,
     );
 
     this.events.publish({

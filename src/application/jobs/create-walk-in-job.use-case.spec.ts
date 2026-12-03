@@ -54,6 +54,8 @@ describe('CreateWalkInJobUseCase', () => {
         JobStatus.WAITING,
         1,
         0,
+        0,
+        null,
         new Date(),
         new Date(),
         null,
