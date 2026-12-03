@@ -4,6 +4,7 @@ import {
   JobStatus,
   canTransitionJobStatus,
 } from '../../domain/enums/job-status.enum';
+import { MembershipType } from '../../domain/enums/membership-type.enum';
 import { UserRole } from '../../domain/enums/user-role.enum';
 import {
   NotFoundError,
@@ -17,6 +18,10 @@ import {
   JOB_REPOSITORY,
   JobRepository,
 } from '../../domain/repositories/job.repository';
+import {
+  MEMBERSHIP_REPOSITORY,
+  MembershipRepository,
+} from '../../domain/repositories/membership.repository';
 import { assertBranchAccess } from '../common/assert-branch-access';
 import { JOB_EVENTS, JobEventsPublisher } from './job-events.port';
 
@@ -31,6 +36,8 @@ export class UpdateJobStatusUseCase {
   constructor(
     @Inject(JOB_REPOSITORY) private readonly jobs: JobRepository,
     @Inject(BRANCH_REPOSITORY) private readonly branches: BranchRepository,
+    @Inject(MEMBERSHIP_REPOSITORY)
+    private readonly memberships: MembershipRepository,
     @Inject(JOB_EVENTS) private readonly events: JobEventsPublisher,
   ) {}
 
@@ -92,10 +99,26 @@ export class UpdateJobStatusUseCase {
       payment,
     });
 
+    if (command.toStatus === JobStatus.COMPLETED && job.membershipId) {
+      const membership = await this.memberships.findMembershipById(
+        job.membershipId,
+      );
+      if (membership) {
+        await this.memberships.recordUsageOnComplete({
+          membershipId: membership.id,
+          jobId: job.id,
+          decrementVisit:
+            membership.packageInfo?.type === MembershipType.VISIT_BASED,
+        });
+      }
+    }
+
+    const refreshed = (await this.jobs.findById(job.id)) ?? updated;
+
     this.events.publish({
       type: 'job.status_changed',
       branchId: job.branchId,
-      job: updated,
+      job: refreshed,
       fromStatus: job.status,
       toStatus: command.toStatus,
     });
@@ -107,6 +130,6 @@ export class UpdateJobStatusUseCase {
       queue,
     });
 
-    return updated;
+    return refreshed;
   }
 }

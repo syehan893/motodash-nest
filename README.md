@@ -82,8 +82,18 @@ Seed also creates **2 branches** and a shared catalog (basic car/motorcycle wash
 - `POST /api/v1/branches/:branchId/queue/call-next` — first WAITING → WASHING
 - `GET /api/v1/jobs/my-today?branchId=&status=` — washer today’s jobs
 - `GET /api/v1/jobs/:id`
-- `PATCH /api/v1/jobs/:id/services` — services + notes; auto `totalCents`
+- `PATCH /api/v1/jobs/:id/services` — services + notes; auto `totalCents` / `payableCents`
 - `PATCH /api/v1/jobs/:id/status` — forward-only or CANCELLED; cash required on COMPLETED
+- `POST /api/v1/jobs/:jobId/membership` — apply membership (adjusts payable)
+
+### Memberships
+- `GET|POST /api/v1/membership-packages` — owner package CRUD list/create
+- `PATCH|DELETE /api/v1/membership-packages/:id`
+- `POST /api/v1/memberships` — issue membership to customer
+- `GET /api/v1/branches/:branchId/memberships` — active members
+- `GET /api/v1/branches/:branchId/memberships/lookup?code=&phone=`
+- `PATCH /api/v1/memberships/:id` — manual adjust
+- `POST /api/v1/memberships/:id/cancel`
 
 ### Health
 - `GET /api/v1/health`
@@ -110,4 +120,6 @@ npm run prisma:seed
 
 ## Notes for next wave
 
-Membership apply/usage and owner analytics/export are intentionally out of this PR.
+Owner analytics, employees, and accounting CSV export are intentionally out of this PR.
+
+Seed memberships: `MD-VISIT01` (5-wash), `MD-MONTH01` (monthly unlimited motorcycle).

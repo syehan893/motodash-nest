@@ -26,6 +26,7 @@ export interface JobRepository {
     input: UpdateJobServicesInput,
     lines: Array<{ serviceId: string; priceCentsSnap: number }>,
     totalCents: number,
+    payableCents: number,
   ): Promise<Job>;
   reorderQueue(branchId: string, orderedJobIds: string[]): Promise<Job[]>;
   transitionStatus(input: {
