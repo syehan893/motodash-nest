@@ -122,8 +122,8 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-/// Forward-looking models for next wave (queue/jobs/payments/membership).
-/// Not exposed via API in this foundation PR.
+/// Jobs/queue/payments are implemented in the queue/jobs wave.
+/// Membership models remain forward-looking (API not exposed yet).
 
 model Job {
   id              String      @id @default(uuid()) @db.Uuid

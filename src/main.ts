@@ -23,9 +23,9 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Motodash API')
     .setDescription(
-      'Multi-branch car & motorcycle wash operations platform (MVP foundation)',
+      'Multi-branch car & motorcycle wash operations platform. REST + Socket.IO realtime queue/status.',
     )
-    .setVersion('0.1.0')
+    .setVersion('0.2.0')
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
