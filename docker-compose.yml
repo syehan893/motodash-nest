@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: motodash-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: motodash
+      POSTGRES_PASSWORD: motodash
+      POSTGRES_DB: motodash
+    ports:
+      - '5432:5432'
+    volumes:
+      - motodash_pgdata:/var/lib/postgresql/data
+
+volumes:
+  motodash_pgdata:
