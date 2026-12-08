@@ -95,6 +95,14 @@ Seed also creates **2 branches** and a shared catalog (basic car/motorcycle wash
 - `PATCH /api/v1/memberships/:id` — manual adjust
 - `POST /api/v1/memberships/:id/cancel`
 
+### Owner ops
+- `GET /api/v1/owner/dashboard?branchId=` — today revenue / jobs / active queue
+- `GET /api/v1/owner/analytics?preset=today|7d|30d|custom&from=&to=&branchId=`
+- `GET /api/v1/owner/accounting/export?...` — CSV download
+- `GET|POST /api/v1/owner/employees`
+- `PATCH /api/v1/owner/employees/:id` — deactivate / reassign branches
+- `GET /api/v1/owner/employees/:id/productivity?...`
+
 ### Health
 - `GET /api/v1/health`
 
@@ -118,8 +126,8 @@ npm run prisma:migrate
 npm run prisma:seed
 ```
 
-## Notes for next wave
+## Notes
 
-Owner analytics, employees, and accounting CSV export are intentionally out of this PR.
+MVP foundation waves covered: auth/branches/services → queue/jobs/cash/WS → membership → owner dashboard/analytics/employees/CSV.
 
 Seed memberships: `MD-VISIT01` (5-wash), `MD-MONTH01` (monthly unlimited motorcycle).
