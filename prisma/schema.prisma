@@ -46,10 +46,11 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  ownedBranches     Branch[]           @relation("BranchOwner")
+  ownedBranches     Branch[]             @relation("BranchOwner")
   branchAssignments BranchAssignment[]
   refreshTokens     RefreshToken[]
-  jobsAsWasher      Job[]              @relation("JobWasher")
+  jobsAsWasher      Job[]                @relation("JobWasher")
+  membershipPackages MembershipPackage[] @relation("PackageOwner")
 
   @@index([role])
   @@map("users")
@@ -122,8 +123,8 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
-/// Jobs/queue/payments are implemented in the queue/jobs wave.
-/// Membership models remain forward-looking (API not exposed yet).
+/// Jobs/queue/payments/memberships are implemented in API waves.
+/// Owner analytics/export remain later.
 
 model Job {
   id              String      @id @default(uuid()) @db.Uuid
@@ -138,6 +139,7 @@ model Job {
   queuePosition   Int         @default(0) @map("queue_position")
   membershipId    String?     @map("membership_id") @db.Uuid
   totalCents      Int         @default(0) @map("total_cents")
+  payableCents    Int         @default(0) @map("payable_cents")
   createdAt       DateTime    @default(now()) @map("created_at")
   updatedAt       DateTime    @updatedAt @map("updated_at")
   completedAt     DateTime?   @map("completed_at")
@@ -197,6 +199,7 @@ model Payment {
 
 model MembershipPackage {
   id             String         @id @default(uuid()) @db.Uuid
+  ownerId        String         @map("owner_id") @db.Uuid
   name           String
   type           MembershipType
   priceCents     Int            @map("price_cents")
@@ -206,9 +209,23 @@ model MembershipPackage {
   createdAt      DateTime       @default(now()) @map("created_at")
   updatedAt      DateTime       @updatedAt @map("updated_at")
 
-  memberships Membership[]
+  owner               User                         @relation("PackageOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  memberships         Membership[]
+  applicableServices  MembershipPackageService[]
 
+  @@index([ownerId])
   @@map("membership_packages")
+}
+
+model MembershipPackageService {
+  id          String @id @default(uuid()) @db.Uuid
+  packageId   String @map("package_id") @db.Uuid
+  serviceName String @map("service_name")
+
+  package MembershipPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, serviceName])
+  @@map("membership_package_services")
 }
 
 model Membership {

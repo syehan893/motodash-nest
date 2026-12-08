@@ -1,4 +1,5 @@
 import {
+  MembershipType,
   PrismaClient,
   UserRole,
   VehicleType,
@@ -16,6 +17,7 @@ async function main() {
   await prisma.jobService.deleteMany();
   await prisma.job.deleteMany();
   await prisma.membership.deleteMany();
+  await prisma.membershipPackageService.deleteMany();
   await prisma.membershipPackage.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.service.deleteMany();
@@ -121,6 +123,56 @@ async function main() {
     }
   }
 
+  const visitPackage = await prisma.membershipPackage.create({
+    data: {
+      ownerId: owner.id,
+      name: '5-Wash Car Package',
+      type: MembershipType.VISIT_BASED,
+      priceCents: 150000,
+      visitQuota: 5,
+      applicableServices: {
+        create: [{ serviceName: 'Basic Car Wash' }],
+      },
+    },
+  });
+
+  const monthlyPackage = await prisma.membershipPackage.create({
+    data: {
+      ownerId: owner.id,
+      name: 'Monthly Unlimited Motorcycle',
+      type: MembershipType.DURATION_UNLIMITED,
+      priceCents: 200000,
+      durationDays: 30,
+      applicableServices: {
+        create: [{ serviceName: 'Basic Motorcycle Wash' }],
+      },
+    },
+  });
+
+  await prisma.membership.create({
+    data: {
+      packageId: visitPackage.id,
+      branchId: branchCentral.id,
+      code: 'MD-VISIT01',
+      customerName: 'Siti Rahma',
+      customerPhone: '+628121000111',
+      visitsRemaining: 5,
+    },
+  });
+
+  const expiresAt = new Date();
+  expiresAt.setDate(expiresAt.getDate() + 30);
+  await prisma.membership.create({
+    data: {
+      packageId: monthlyPackage.id,
+      branchId: branchCentral.id,
+      code: 'MD-MONTH01',
+      customerName: 'Rudi Hartono',
+      customerPhone: '+628121000222',
+      expiresAt,
+    },
+  });
+
   // eslint-disable-next-line no-console
   console.log('Seed completed');
   // eslint-disable-next-line no-console
@@ -129,6 +181,7 @@ async function main() {
     washers: [washerA.email, washerB.email],
     password: 'Password123!',
     branches: [branchCentral.name, branchNorth.name],
+    memberships: ['MD-VISIT01', 'MD-MONTH01'],
   });
 }
 

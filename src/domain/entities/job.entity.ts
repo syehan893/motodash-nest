@@ -43,6 +43,8 @@ export class Job {
     public readonly status: JobStatus,
     public readonly queuePosition: number,
     public readonly totalCents: number,
+    public readonly payableCents: number,
+    public readonly membershipId: string | null,
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
     public readonly completedAt: Date | null,
@@ -63,6 +65,7 @@ export type CreateJobInput = {
   queuePosition: number;
   serviceLines?: Array<{ serviceId: string; priceCentsSnap: number }>;
   totalCents?: number;
+  payableCents?: number;
   createdBy: string;
 };
 

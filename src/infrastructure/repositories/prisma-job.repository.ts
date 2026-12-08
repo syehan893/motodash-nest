@@ -76,6 +76,7 @@ export class PrismaJobRepository implements JobRepository {
   }
 
   async createWalkIn(input: CreateJobInput): Promise<Job> {
+    const total = input.totalCents ?? 0;
     const row = await this.prisma.job.create({
       data: {
         branchId: input.branchId,
@@ -87,7 +88,8 @@ export class PrismaJobRepository implements JobRepository {
         notes: input.notes ?? null,
         status: JobStatus.WAITING,
         queuePosition: input.queuePosition,
-        totalCents: input.totalCents ?? 0,
+        totalCents: total,
+        payableCents: input.payableCents ?? total,
         services: input.serviceLines?.length
           ? {
               create: input.serviceLines.map((line) => ({
@@ -114,6 +116,7 @@ export class PrismaJobRepository implements JobRepository {
     input: UpdateJobServicesInput,
     lines: Array<{ serviceId: string; priceCentsSnap: number }>,
     totalCents: number,
+    payableCents: number,
   ): Promise<Job> {
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.jobService.deleteMany({ where: { jobId } });
@@ -122,6 +125,7 @@ export class PrismaJobRepository implements JobRepository {
         data: {
           notes: input.notes ?? null,
           totalCents,
+          payableCents,
           services: {
             create: lines.map((line) => ({
               serviceId: line.serviceId,
@@ -260,6 +264,8 @@ export class PrismaJobRepository implements JobRepository {
       row.status as JobStatus,
       row.queuePosition,
       row.totalCents,
+      row.payableCents,
+      row.membershipId,
       row.createdAt,
       row.updatedAt,
       row.completedAt,
@@ -306,8 +312,7 @@ function dayBoundsInTimezone(timezone: string): {
     month: '2-digit',
     day: '2-digit',
   });
-  const localDate = fmt.format(now); // YYYY-MM-DD
-  // Approximate: Asia/Jakarta is UTC+7 with no DST
+  const localDate = fmt.format(now);
   const offsetHours = timezone === 'Asia/Jakarta' ? 7 : 7;
   const startUtc = new Date(`${localDate}T00:00:00+0${offsetHours}:00`);
   const endUtc = new Date(startUtc.getTime() + 24 * 60 * 60 * 1000);
