@@ -56,7 +56,7 @@ Seed also creates **2 branches** and a shared catalog (basic car/motorcycle wash
 | `JWT_REFRESH_EXPIRES_IN` | e.g. `7d` |
 | `PORT` | HTTP port (default `3000`) |
 
-## Main endpoints (foundation)
+## Main endpoints
 
 ### Auth
 - `POST /api/v1/auth/login` — email/phone + password
@@ -75,8 +75,28 @@ Seed also creates **2 branches** and a shared catalog (basic car/motorcycle wash
 - `PATCH /api/v1/services/:id` — owner update
 - `DELETE /api/v1/services/:id` — owner soft-deactivate
 
+### Jobs / queue
+- `POST /api/v1/branches/:branchId/jobs` — add walk-in (plate unique in active queue)
+- `GET /api/v1/branches/:branchId/queue` — active queue
+- `POST /api/v1/branches/:branchId/queue/reorder` — reorder WAITING jobs
+- `POST /api/v1/branches/:branchId/queue/call-next` — first WAITING → WASHING
+- `GET /api/v1/jobs/my-today?branchId=&status=` — washer today’s jobs
+- `GET /api/v1/jobs/:id`
+- `PATCH /api/v1/jobs/:id/services` — services + notes; auto `totalCents`
+- `PATCH /api/v1/jobs/:id/status` — forward-only or CANCELLED; cash required on COMPLETED
+
 ### Health
 - `GET /api/v1/health`
+
+## WebSocket realtime
+
+- Namespace: `/realtime`
+- Auth: `auth.token` (access JWT), or `Authorization: Bearer`, or `?token=`
+- Client → server: `branch.subscribe` / `branch.unsubscribe` with `{ branchId }`
+- Server → client (room `branch:{id}`):
+  - `queue.updated` `{ type, branchId, queue }`
+  - `job.updated` `{ type, branchId, job }`
+  - `job.status_changed` `{ type, branchId, job, fromStatus, toStatus }`
 
 ## Scripts
 
@@ -90,4 +110,4 @@ npm run prisma:seed
 
 ## Notes for next wave
 
-Prisma already includes forward-looking models for jobs/queue, cash payments, and memberships. Application modules for those domains are intentionally not implemented in this foundation PR.
+Membership apply/usage and owner analytics/export are intentionally out of this PR.
